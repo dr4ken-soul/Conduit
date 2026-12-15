@@ -1,0 +1,73 @@
+// Jira REST access through an injected asUser-scoped request function.
+// The Forge wiring (actions/resolvers) supplies api.asUser().requestJira,
+// so every call runs with the invoking user's permissions.
+// Blueprint sections 3.2, 12.1.
+import { SourceError, ERROR_CODES } from '../contracts/validate.js';
+import { ensureOk } from './http.js';
+
+export const ISSUE_FIELDS = ['summary', 'status', 'issuelinks', 'updated', 'issuetype', 'description'];
+export const SEARCH_FIELDS = ['summary', 'status', 'updated', 'issuetype'];
+export const LINKED_FIELDS = ['summary', 'status', 'updated', 'issuetype'];
+
+export function createJiraClient(requestJira) {
+  return {
+    async getIssue(issueKey, fields = ISSUE_FIELDS) {
+      const res = await requestJira(`/rest/api/3/issue/${issueKey}?fields=${fields.join(',')}`, {
+        headers: { Accept: 'application/json' },
+      });
+      await ensureOk(res, 'jira');
+      return res.json();
+    },
+
+    async searchIssues(jql, { maxResults = 50, nextPageToken } = {}) {
+      const body = { jql, maxResults, fields: SEARCH_FIELDS };
+      if (nextPageToken) body.nextPageToken = nextPageToken;
+      const res = await requestJira('/rest/api/3/search/jql', {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      await ensureOk(res, 'jira');
+      const data = await res.json();
+      return {
+        issues: Array.isArray(data.issues) ? data.issues : [],
+        isLast: data.isLast !== false,
+        nextPageToken: data.nextPageToken ?? null,
+      };
+    },
+  };
+}
+
+// Atlassian Document Format -> plain text (bounded by callers).
+export function adfToText(node) {
+  if (!node || typeof node !== 'object') return '';
+  if (node.type === 'text' && typeof node.text === 'string') return node.text;
+  const children = Array.isArray(node.content) ? node.content : [];
+  const parts = children.map(adfToText);
+  if (node.type === 'paragraph' || node.type === 'heading') return `${parts.join('')}\n`;
+  return parts.join('');
+}
+
+export function collectAdfLinks(node, out = []) {
+  if (!node || typeof node !== 'object') return out;
+  const href = node.attrs?.link?.href;
+  if (typeof href === 'string' && href.length > 0) out.push(href);
+  const children = Array.isArray(node.content) ? node.content : [];
+  for (const child of children) collectAdfLinks(child, out);
+  return out;
+}
+
+export function siteBaseFromSelf(selfUrl) {
+  if (typeof selfUrl !== 'string') return null;
+  try {
+    return new URL(selfUrl).origin;
+  } catch {
+    return null;
+  }
+}
+
+export function isAuthError(err) {
+  return err instanceof SourceError && err.code === ERROR_CODES.AUTH_REQUIRED;
+}
+
+export { SourceError, ERROR_CODES };

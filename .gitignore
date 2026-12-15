@@ -1,0 +1,17 @@
+# dependencies
+node_modules/
+
+# secrets and local environment (never commit real values, see .env.example)
+.env
+.env.local
+.env.*.local
+
+# generated custom UI build output (rebuilt with: npm run build:ui)
+static/conduit/build/
+
+# local tooling state and temp work
+.forge/
+.tmp*/
+coverage/
+*.log
+.DS_Store

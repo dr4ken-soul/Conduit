@@ -1,0 +1,26 @@
+{
+  "name": "conduit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Conduit: a Forge Jira issue panel plus Rovo and MCP tools that return traceable Jira, Confluence and GitHub evidence with citations.",
+  "scripts": {
+    "build:ui": "vite build --config static/conduit/vite.config.js",
+    "build": "npm run build:ui",
+    "test": "node --test tests/*.test.js",
+    "lint:manifest": "forge lint"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/resolver": "^2.0.2",
+    "@forge/teamwork-graph": "^5.4.2"
+  },
+  "devDependencies": {
+    "@forge/bridge": "^7.5.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@xyflow/react": "^13.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.4"
+  }
+}

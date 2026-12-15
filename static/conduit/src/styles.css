@@ -1,0 +1,577 @@
+/* Conduit panel styles.
+   Atlassian Design System tokens are injected by Forge into Custom UI;
+   light fallbacks keep the panel correct where a token is absent.
+   Layout responds to the CONTAINER width (the panel width), not the
+   browser viewport, per FRONTEND_SPEC section D. */
+
+.conduit-shell {
+  --conduit-text: var(--ds-text, #172b4d);
+  --conduit-text-subtle: var(--ds-text-subtle, #44546f);
+  --conduit-text-disabled: var(--ds-text-disabled, #8590a2);
+  --conduit-surface: var(--ds-surface, #ffffff);
+  --conduit-bg-neutral: var(--ds-background-neutral, #f4f5f7);
+  --conduit-bg-neutral-hovered: var(--ds-background-neutral-hovered, #ebecf0);
+  --conduit-border: var(--ds-border, #8590a2);
+  --conduit-border-focused: var(--ds-border-focused, #4c9aff);
+  --conduit-brand: var(--ds-background-brand-bold, #0c66e4);
+  --conduit-graphite: #071a2e;
+  --conduit-warning-bg: var(--ds-background-warning, #fff7d6);
+  --conduit-warning-border: var(--ds-border-warning, #e2b203);
+
+  container-type: inline-size;
+  color: var(--conduit-text);
+  background: var(--conduit-surface);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  min-height: 100%;
+}
+
+.conduit-shell *,
+.conduit-shell *::before,
+.conduit-shell *::after {
+  box-sizing: border-box;
+}
+
+.conduit-shell :focus-visible {
+  outline: 2px solid var(--conduit-border-focused);
+  outline-offset: 2px;
+}
+
+/* ---------- header ---------- */
+
+.conduit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.conduit-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.conduit-brand-symbol {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid var(--conduit-border);
+  padding: 4px;
+  object-fit: contain;
+}
+
+.conduit-brand-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--conduit-graphite);
+  letter-spacing: 0.01em;
+}
+
+.conduit-issue-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  color: var(--conduit-text-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@container (max-width: 480px) {
+  .conduit-brand-name {
+    display: none;
+  }
+}
+
+/* ---------- tabs ---------- */
+
+.conduit-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--conduit-border);
+}
+
+.conduit-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--conduit-text-subtle);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+  border-radius: 6px 6px 0 0;
+}
+
+.conduit-tab:hover {
+  background: var(--conduit-bg-neutral-hovered);
+  color: var(--conduit-text);
+}
+
+.conduit-tab[aria-selected="true"] {
+  color: var(--conduit-brand);
+  box-shadow: inset 0 -2px 0 var(--conduit-brand);
+}
+
+/* ---------- layout ---------- */
+
+.conduit-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 768px) {
+  .conduit-main {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  }
+  .conduit-rail {
+    border-left: 1px solid var(--conduit-border);
+    border-top: 0;
+  }
+}
+
+.conduit-rail {
+  border-top: 1px solid var(--conduit-border);
+  padding: 16px;
+  min-width: 0;
+}
+
+/* ---------- graph ---------- */
+
+.conduit-graph-wrap {
+  position: relative;
+  min-height: 360px;
+}
+
+.conduit-graph-wrap .react-flow {
+  min-height: 360px;
+  background: var(--conduit-surface);
+}
+
+/* Vertical page scrolling must stay possible: let the browser take
+   vertical touch pans instead of the graph. (Device-test item.) */
+.conduit-graph-wrap .react-flow__viewport {
+  touch-action: pan-y;
+}
+
+.conduit-graph-wrap .react-flow__attribution {
+  background: transparent;
+  color: var(--conduit-text-disabled);
+  font-size: 10px;
+}
+
+.conduit-graph-controls {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.conduit-graph-control {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid var(--conduit-border);
+  background: var(--conduit-surface);
+  color: var(--conduit-text);
+  cursor: pointer;
+  padding: 0;
+}
+
+.conduit-graph-control:hover {
+  background: var(--conduit-bg-neutral-hovered);
+}
+
+.conduit-node {
+  min-width: 144px;
+  max-width: 220px;
+  background: var(--conduit-surface);
+  border: 1px solid var(--conduit-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--conduit-text);
+}
+
+.conduit-node-is-root {
+  border-width: 2px;
+  border-color: var(--conduit-graphite);
+}
+
+.conduit-node-is-selected {
+  outline: 2px solid var(--conduit-brand);
+  outline-offset: 2px;
+}
+
+.conduit-node .react-flow__handle {
+  width: 8px;
+  height: 8px;
+  opacity: 0.4;
+}
+
+.conduit-node-source {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--conduit-text-subtle);
+}
+
+.conduit-node-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  color: var(--conduit-graphite);
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.conduit-node-title {
+  font-size: 13px;
+  line-height: 1.35;
+  margin-top: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.conduit-node-root-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--conduit-brand);
+  margin-top: 4px;
+}
+
+.conduit-graph-empty {
+  padding: 32px 16px;
+  color: var(--conduit-text-subtle);
+}
+
+/* ---------- evidence rail / list ---------- */
+
+.conduit-rail h3 {
+  font-size: 16px;
+  margin: 0 0 4px;
+  color: var(--conduit-graphite);
+  overflow-wrap: anywhere;
+}
+
+.conduit-rail-kind {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--conduit-text-subtle);
+  margin-bottom: 12px;
+}
+
+.conduit-rail-meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.conduit-rail-meta dt {
+  color: var(--conduit-text-subtle);
+  font-weight: 500;
+}
+
+.conduit-rail-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.conduit-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
+.conduit-excerpt {
+  font-size: 14px;
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.conduit-link {
+  color: var(--conduit-brand);
+  text-decoration: underline;
+  font-size: 14px;
+}
+
+.conduit-list-filter {
+  padding: 12px 16px 4px;
+}
+
+.conduit-field-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+.conduit-text-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--conduit-text);
+  background: var(--conduit-surface);
+  border: 1px solid var(--conduit-border);
+  border-radius: 6px;
+}
+
+.conduit-list-count {
+  font-size: 13px;
+  color: var(--conduit-text-subtle);
+  margin: 6px 0 0;
+}
+
+.conduit-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0;
+}
+
+.conduit-list-row {
+  appearance: none;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--conduit-bg-neutral-hovered);
+  background: transparent;
+  color: var(--conduit-text);
+  font: inherit;
+  text-align: left;
+  min-height: 44px;
+  padding: 10px 16px;
+  cursor: pointer;
+  display: block;
+}
+
+.conduit-list-row:hover {
+  background: var(--conduit-bg-neutral-hovered);
+}
+
+.conduit-list-row[aria-current="true"] {
+  background: var(--conduit-bg-neutral);
+  box-shadow: inset 3px 0 0 var(--conduit-brand);
+}
+
+.conduit-list-row-title {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.conduit-list-row-meta {
+  font-size: 13px;
+  color: var(--conduit-text-subtle);
+  margin-top: 2px;
+}
+
+/* ---------- connect tab / shared ---------- */
+
+.conduit-panel-body {
+  padding: 16px;
+  max-width: 720px;
+}
+
+.conduit-panel-body h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+  color: var(--conduit-graphite);
+}
+
+.conduit-panel-body p {
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.conduit-steps {
+  margin: 0 0 16px;
+  padding-left: 22px;
+  font-size: 14px;
+}
+
+.conduit-steps li {
+  margin-bottom: 6px;
+}
+
+.conduit-endpoint {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: stretch;
+  margin-bottom: 8px;
+}
+
+.conduit-endpoint-input {
+  flex: 1 1 260px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
+.conduit-button {
+  appearance: none;
+  border: 1px solid var(--conduit-border);
+  background: var(--conduit-surface);
+  color: var(--conduit-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.conduit-button:hover:not(:disabled) {
+  background: var(--conduit-bg-neutral-hovered);
+}
+
+.conduit-button-primary {
+  background: var(--conduit-brand);
+  border-color: var(--conduit-brand);
+  color: #ffffff;
+}
+
+.conduit-button-primary:hover:not(:disabled) {
+  background: var(--conduit-brand);
+  filter: brightness(1.08);
+}
+
+.conduit-button:disabled {
+  color: var(--conduit-text-disabled);
+  cursor: not-allowed;
+}
+
+.conduit-copy-status {
+  font-size: 13px;
+  color: var(--conduit-text-subtle);
+  min-height: 20px;
+  margin: 0 0 16px;
+}
+
+.conduit-tools {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+.conduit-tools li {
+  border-top: 1px solid var(--conduit-bg-neutral-hovered);
+  padding: 10px 0;
+}
+
+.conduit-tools-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.conduit-state {
+  padding: 32px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.conduit-state-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--conduit-graphite);
+}
+
+.conduit-spinner {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--conduit-bg-neutral-hovered);
+  border-top-color: var(--conduit-brand);
+  animation: conduit-spin 0.8s linear infinite;
+}
+
+@keyframes conduit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.conduit-notice {
+  margin: 12px 16px 0;
+  padding: 10px 12px;
+  background: var(--conduit-warning-bg);
+  border: 1px solid var(--conduit-warning-border);
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.conduit-preview-banner {
+  margin: 12px 16px 0;
+  padding: 8px 12px;
+  border: 1px dashed var(--conduit-border);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--conduit-text-subtle);
+}
+
+.conduit-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- motion ---------- */
+
+@keyframes conduit-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.conduit-tab-panel {
+  animation: conduit-fade-up 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conduit-shell *,
+  .conduit-shell *::before,
+  .conduit-shell *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .conduit-spinner {
+    animation: none !important;
+  }
+}
