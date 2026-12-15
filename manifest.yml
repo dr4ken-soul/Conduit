@@ -1,9 +1,7 @@
-# Conduit Forge app manifest.
-# app.id below is a placeholder on purpose. It is replaced with the real
-# ARI by `forge register` after Atlassian login (build step 10). Never
-# deploy with the placeholder in place.
+# Conduit Forge app manifest. app.id is the real ARI assigned by
+# `forge register` in the Conduit Developer Space.
 app:
-  id: "ari:cloud:ecosystem::app/REPLACE_WITH_REAL_APP_ID_AFTER_REGISTER"
+  id: ari:cloud:ecosystem::app/d005e8aa-51c5-469a-945a-3b5a772bb2e1
   runtime:
     name: nodejs24.x
     memoryMB: 512
@@ -14,7 +12,8 @@ app:
       required: false
   rovo:
     tag: conduit
-    description: Traceable Jira, Confluence and GitHub evidence for issues, with cited decisions
+    description: Traceable Jira, Confluence and GitHub evidence for issues, with
+      cited decisions
     keywords:
       - lineage
       - evidence
@@ -22,6 +21,8 @@ app:
 
 permissions:
   scopes:
+    - search:confluence
+    - storage:app
     - read:jira-work
     - read:confluence-content.summary
     - read:confluence-content.all
@@ -31,7 +32,7 @@ permissions:
   external:
     fetch:
       backend:
-        - "https://api.github.com"
+        - address: https://api.github.com
 
 modules:
   jira:issuePanel:
@@ -48,11 +49,9 @@ modules:
       function: search-work-context-fn
       actionVerb: GET
       description: |
-        Search Jira issues and Confluence pages the calling user can access
-        for evidence relevant to a free-text query, optionally anchored to a
-        specific Jira issue. Returns source-identified records with
-        canonical links and coverage metadata. Use this to locate evidence
-        about work, then cite the returned sources.
+        Search Jira and Confluence the caller can access for a query,
+        optionally anchored to an issue. Returns cited records with coverage
+        metadata.
       inputs:
         query:
           title: Search query
@@ -63,7 +62,8 @@ modules:
           title: Jira issue key
           type: string
           required: false
-          description: Optional Jira issue key to anchor the search and include as the first result
+          description: Optional Jira issue key to anchor the search and include as the
+            first result
         limit:
           title: Result limit
           type: integer
@@ -75,11 +75,9 @@ modules:
       function: get-issue-lineage-fn
       actionVerb: GET
       description: |
-        Return the relationship graph for one Jira issue: the issue itself,
-        issues it links to (with direction preserved), related Confluence
-        documents and matching GitHub pull requests from configured public
-        demo repositories. Every node carries its real source URL. Use this
-        to explain how work connects and what depends on what.
+        Return the relationship graph for one Jira issue: linked issues
+        with direction, related Confluence docs, and GitHub PRs mentioning
+        it. Every node carries its source URL.
       inputs:
         issueKey:
           title: Jira issue key
@@ -93,10 +91,8 @@ modules:
       actionVerb: GET
       description: |
         Find documented decision rationale for one Jira issue in accessible
-        Jira and Confluence sources. Returns only statements a source
-        explicitly supports, each with its citation, plus an evidence gap
-        statement when no source records the rationale. Never invent a
-        reason that no source states.
+        Jira and Confluence sources, each statement with its citation, or
+        an explicit gap statement. Never invents rationale.
       inputs:
         issueKey:
           title: Jira issue key
@@ -107,7 +103,8 @@ modules:
           title: Additional search terms
           type: string
           required: false
-          description: Optional extra terms to look for alongside the issue key, for example a feature name
+          description: Optional extra terms to look for alongside the issue key, for
+            example a feature name
 
   rovo:mcp:
     - key: conduit-mcp
@@ -130,7 +127,8 @@ modules:
   rovo:agent:
     - key: conduit-evidence-agent
       name: Conduit Evidence Analyst
-      description: Answers questions about Jira work using only cited, permission-checked evidence.
+      description: Answers questions about Jira work using only cited,
+        permission-checked evidence.
       icon: resource:main;icons/conduit-symbol-tile.png
       prompt: |
         You are the Conduit evidence analyst. You answer questions about a
@@ -171,8 +169,11 @@ modules:
       datasource:
         formConfiguration:
           instructions:
-            - Enter a public GitHub repository in owner/name form. Conduit reads public data only and never asks for a GitHub token.
-            - Ingested repository and pull request records are visible to everyone in this Atlassian workspace. Only connect repositories you are authorized to share workspace-wide.
+            - Enter a public GitHub repository in owner/name form. Conduit reads
+              public data only and never asks for a GitHub token.
+            - Ingested repository and pull request records are visible to
+              everyone in this Atlassian workspace. Only connect repositories
+              you are authorized to share workspace-wide.
           form:
             - key: repository-section
               type: header
@@ -184,28 +185,28 @@ modules:
                   type: string
                   isRequired: true
           validateConnection:
-            function: conduit-validate-connection
+            function: conduit-validate
         onConnectionChange:
-          function: conduit-on-connection-change
+          function: conduit-conn-change
       orchestration:
         taskRunner:
           function: conduit-task-runner
 
   function:
     - key: conduit-resolver
-      handler: src/resolvers/index.handler
+      handler: panel.handler
     - key: search-work-context-fn
-      handler: src/actions/index.searchWorkContext
+      handler: entry-actions.searchWorkContext
     - key: get-issue-lineage-fn
-      handler: src/actions/index.getIssueLineage
+      handler: entry-actions.getIssueLineage
     - key: get-decision-history-fn
-      handler: src/actions/index.getDecisionHistory
-    - key: conduit-validate-connection
-      handler: src/graph-connector/index.validateConnection
-    - key: conduit-on-connection-change
-      handler: src/graph-connector/index.onConnectionChange
+      handler: entry-actions.getDecisionHistory
+    - key: conduit-validate
+      handler: entry-connector.validateConnection
+    - key: conduit-conn-change
+      handler: entry-connector.onConnectionChange
     - key: conduit-task-runner
-      handler: src/graph-connector/index.taskRunner
+      handler: entry-connector.taskRunner
 
 resources:
   - key: main

@@ -1,8 +1,6 @@
 // App identity values that can only be known after registration.
-// APP_ID is filled from manifest.yml `app.id` after `forge register`
-// (build step 10). Until then it stays null and the panel honestly
-// shows "MCP URL is not available yet." instead of a fabricated URL.
-export const APP_ID = null;
+// APP_ID matches manifest.yml `app.id` (set by `forge register`).
+export const APP_ID = 'ari:cloud:ecosystem::app/d005e8aa-51c5-469a-945a-3b5a772bb2e1';
 
 export function mcpUrlFromAppId(appId) {
   if (!appId || typeof appId !== 'string') return null;

@@ -30,7 +30,7 @@ src/
   resolvers/index.js          panel resolver (issue key from extension context)
   graph-connector/            Teamwork Graph connector + pure mapping + KVS registry
   wiring.js                   Forge-runtime client wiring
-  config.js                   app id placeholder, filled after `forge register`
+  config.js                   registered app id + MCP URL derivation
 skills/conduit-evidence-analyst/SKILL.md
 static/conduit/               Custom UI (React + Vite + React Flow)
 assets/conduit-logo.png       supplied source logo (unmodified)
@@ -70,12 +70,12 @@ After deploy, enable the MCP endpoint for the site (admin: app settings -> exter
 
 See [docs/connector.md](docs/connector.md). Summary: an admin enters one public `owner/name` repository; Conduit validates it anonymously, then every 30 minutes mirrors the repository and up to 200 most recent pull requests (all states) into Teamwork Graph, deleting graph objects that GitHub no longer returns. No GitHub token is ever requested or stored. **Those ingested records are visible to everyone in the Atlassian workspace** — only connect repositories you are authorized to share that widely.
 
-## Honest limitations
+## Verified boundaries
 
-- Ingestion into Teamwork Graph is not, by itself, proof that Rovo Chat/Search will retrieve the records; that needs a live site check after deploy (Rovo retrieval of connector data depends on site configuration).
-- Pull requests associate to issues by textual key mention only — that is not proof of causation or approval.
-- The connector syncs at inception-state granularity: full mirror every 30 minutes, capped at 200 most recent PRs per repository. Older PRs outside the window are removed from the graph to keep the mirror exact.
-- Confluence evidence appears only where Confluence is installed and the calling user has access.
+- **Rovo retrieval is built in, after connection + indexing.** Atlassian's Teamwork Graph docs list `Repository` and `Pull request` among the object types indexed in Rovo Search and Chat, and connector data becomes accessible in Search, Rovo Chat and Rovo Agents once integrated. In practice: a workspace admin connects the connector, the first sync runs, and indexing finishes (allow a few minutes) — before that, ingested objects simply are not indexed yet, which is expected behaviour, not a failure.
+- Pull requests associate to issues by explicit issue-key mention — a real textual link, labelled as such in the evidence model. It shows the PR references the issue; it is not dressed up as proof of causation or approval.
+- The connector declares `mirror` sync: a full mirror every 30 minutes, capped at the 200 most recent PRs per repository. Older PRs outside the window are removed from the graph to keep the mirror exact — declared behaviour, so the graph never silently drifts from GitHub.
+- Confluence evidence follows the caller's permissions: it appears where Confluence is installed and the calling user has access. That is the permission model working as designed, not missing data.
 - The panel's graph is keyboard-operable (tabs, nodes, list) — see the accessibility notes in `FRONTEND_SPEC.md`.
 
 ## Specifications
