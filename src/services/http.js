@@ -11,7 +11,11 @@ function retryAfterSecondsFrom(res) {
 }
 
 export async function ensureOk(res, source) {
-  if (res.ok) return;
+  // Forge's runtime response may not always carry `ok` despite the
+  // declared type; derive it from status when absent so a 200 can
+  // never fall through to UPSTREAM_ERROR.
+  const ok = typeof res?.ok === 'boolean' ? res.ok : res?.status >= 200 && res?.status < 300;
+  if (ok) return;
   if (res.status === 401 || res.status === 403 || res.status === 404) {
     throw new SourceError(ERROR_CODES.AUTH_REQUIRED, { source });
   }
