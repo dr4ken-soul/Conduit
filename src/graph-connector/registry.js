@@ -1,6 +1,6 @@
 // KVS-backed connector state: connection registry, recurring root task
 // ids, and the last synced object ids (used for mirror deletions).
-import kvs from '@forge/kvs';
+import { kvs } from '@forge/kvs';
 
 const REGISTRY_KEY = 'connector:registry';
 const rootTaskKey = (connectionId) => `twg:root-task:${connectionId}`;
