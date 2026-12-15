@@ -20,14 +20,30 @@ function sleep(ms) {
 // the whole panel module graph.
 let bridgePromise = null;
 function loadBridge() {
-  if (!bridgePromise) bridgePromise = import('@forge/bridge');
+  if (!bridgePromise) {
+    bridgePromise = import('@forge/bridge').then((mod) => {
+      // @forge/bridge ships CJS with exportStar re-exports; depending on
+      // the bundler the dynamic-import namespace may only carry
+      // `default`. Normalize so callers always get callable methods.
+      const bridge = mod?.getContext ? mod : mod?.default ?? mod;
+      if (typeof bridge?.getContext !== 'function' || typeof bridge?.invoke !== 'function') {
+        throw new Error('bridge-unavailable');
+      }
+      return bridge;
+    });
+  }
   return bridgePromise;
 }
 
 function issueFromContext(ctx) {
   const issue = ctx?.extension?.issue ?? ctx?.issue ?? {};
+  const key =
+    (typeof issue.key === 'string' && issue.key) ||
+    (typeof ctx?.extension?.issueKey === 'string' && ctx.extension.issueKey) ||
+    (typeof ctx?.issueKey === 'string' && ctx.issueKey) ||
+    null;
   return {
-    key: typeof issue.key === 'string' ? issue.key : null,
+    key: key || null,
     title: typeof issue.title === 'string' ? issue.title : typeof issue.summary === 'string' ? issue.summary : null,
   };
 }

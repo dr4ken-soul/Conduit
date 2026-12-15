@@ -27,7 +27,12 @@ export function requireCallerAccountId(accountId) {
 }
 
 export function extensionIssueKey(req) {
-  const raw = req?.context?.extension?.issue?.key;
+  const ctx = req?.context ?? {};
+  const raw =
+    ctx.extension?.issue?.key ??
+    ctx.issue?.key ??
+    ctx.extension?.issueKey ??
+    ctx.issueKey;
   return validateIssueKey(raw);
 }
 
