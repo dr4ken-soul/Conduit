@@ -2,12 +2,16 @@
 // function. Confluence is an evidence source only; there is no
 // Confluence macro surface in v1. Blueprint sections 3, 11.2, 12.2.
 import { ensureOk } from './http.js';
+import { stringRouteBuilder } from './routes.js';
 
-export function createConfluenceClient(requestConfluence) {
+export function createConfluenceClient(requestConfluence, buildRoute = stringRouteBuilder) {
   return {
     async searchContent(cql, limit = 10) {
       const res = await requestConfluence(
-        `/wiki/rest/api/content/search?cql=${encodeURIComponent(cql)}&limit=${limit}&expand=version`,
+        buildRoute(
+          ['/wiki/rest/api/content/search?cql=', '&limit=', '&expand=version'],
+          [cql, String(limit)],
+        ),
         { headers: { Accept: 'application/json' } },
       );
       await ensureOk(res, 'confluence');
@@ -21,7 +25,7 @@ export function createConfluenceClient(requestConfluence) {
     async getPage(id, { withBody = false } = {}) {
       const expand = withBody ? 'body.storage,version' : 'version';
       const res = await requestConfluence(
-        `/wiki/rest/api/content/${encodeURIComponent(id)}?expand=${expand}`,
+        buildRoute(['/wiki/rest/api/content/', '?expand='], [String(id), expand]),
         { headers: { Accept: 'application/json' } },
       );
       await ensureOk(res, 'confluence');

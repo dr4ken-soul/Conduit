@@ -4,17 +4,21 @@
 // Blueprint sections 3.2, 12.1.
 import { SourceError, ERROR_CODES } from '../contracts/validate.js';
 import { ensureOk } from './http.js';
+import { stringRouteBuilder } from './routes.js';
 
 export const ISSUE_FIELDS = ['summary', 'status', 'issuelinks', 'updated', 'issuetype', 'description'];
 export const SEARCH_FIELDS = ['summary', 'status', 'updated', 'issuetype'];
 export const LINKED_FIELDS = ['summary', 'status', 'updated', 'issuetype'];
 
-export function createJiraClient(requestJira) {
+export function createJiraClient(requestJira, buildRoute = stringRouteBuilder) {
   return {
     async getIssue(issueKey, fields = ISSUE_FIELDS) {
-      const res = await requestJira(`/rest/api/3/issue/${issueKey}?fields=${fields.join(',')}`, {
-        headers: { Accept: 'application/json' },
-      });
+      const res = await requestJira(
+        buildRoute(['/rest/api/3/issue/', '?fields='], [issueKey, fields.join(',')]),
+        {
+          headers: { Accept: 'application/json' },
+        },
+      );
       await ensureOk(res, 'jira');
       return res.json();
     },
@@ -22,7 +26,7 @@ export function createJiraClient(requestJira) {
     async searchIssues(jql, { maxResults = 50, nextPageToken } = {}) {
       const body = { jql, maxResults, fields: SEARCH_FIELDS };
       if (nextPageToken) body.nextPageToken = nextPageToken;
-      const res = await requestJira('/rest/api/3/search/jql', {
+      const res = await requestJira(buildRoute(['/rest/api/3/search/jql']), {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
