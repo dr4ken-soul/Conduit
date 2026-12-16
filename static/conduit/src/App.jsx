@@ -22,14 +22,20 @@ let bridgePromise = null;
 function loadBridge() {
   if (!bridgePromise) {
     bridgePromise = import('@forge/bridge').then((mod) => {
-      // @forge/bridge ships CJS with exportStar re-exports; depending on
-      // the bundler the dynamic-import namespace may only carry
-      // `default`. Normalize so callers always get callable methods.
-      const bridge = mod?.getContext ? mod : mod?.default ?? mod;
-      if (typeof bridge?.getContext !== 'function' || typeof bridge?.invoke !== 'function') {
-        throw new Error('bridge-unavailable');
-      }
-      return bridge;
+      // @forge/bridge v7 exposes getContext under `view.getContext()`;
+      // there is no top-level getContext export. Normalize every known
+      // shape so callers always get callable methods.
+      const candidates = [mod, mod?.default, mod?.default?.default].filter(Boolean);
+      const bridge = candidates.find((c) => typeof c?.invoke === 'function');
+      if (!bridge) throw new Error('bridge-unavailable');
+      const getContext =
+        typeof bridge.getContext === 'function'
+          ? bridge.getContext
+          : typeof bridge.view?.getContext === 'function'
+            ? () => bridge.view.getContext()
+            : null;
+      if (!getContext) throw new Error('bridge-context-unavailable');
+      return { invoke: bridge.invoke.bind(bridge), getContext, events: bridge.events, view: bridge.view };
     });
   }
   return bridgePromise;
