@@ -69,6 +69,10 @@ export default function ConnectTab({ mcpInfo }) {
       </p>
 
       <ol className="conduit-steps">
+        <li>
+          A site admin enables external tools once, in Atlassian Administration: Apps → Sites →
+          this site → Connected apps → Conduit → enable the tools to expose.
+        </li>
         <li>Open your external MCP client&apos;s MCP server settings.</li>
         <li>Add a remote (streamable HTTP) MCP server.</li>
         <li>Paste the Conduit endpoint URL below.</li>
