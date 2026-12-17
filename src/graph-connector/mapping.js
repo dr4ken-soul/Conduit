@@ -65,6 +65,7 @@ export function prToObject(pr) {
     });
 
   const extension = {
+    title: typeof pr.title === 'string' ? pr.title.slice(0, 300) : undefined,
     displayId: `#${pr.number}`,
     status: prStatus(pr),
     sourceBranch: pr.head.ref,
@@ -95,7 +96,11 @@ export function prToObject(pr) {
 
   const keys = extractIssueKeys(pr.title, pr.body, pr.head?.ref);
   if (keys.length > 0) {
-    obj.associations = [{ associationType: 'issueIdOrKeys', values: keys }];
+    // `associations` is an object with a `set` array, not a bare array.
+    obj.associations = {
+      lastUpdatedAt: pr.updated_at,
+      set: [{ associationType: 'issueIdOrKeys', values: keys }],
+    };
   }
   return obj;
 }

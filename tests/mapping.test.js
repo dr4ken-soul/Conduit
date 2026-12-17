@@ -62,9 +62,10 @@ test('pr object maps status, container, reviewers and associations', () => {
   assert.equal(ext.destinationBranch, 'main');
   assert.equal(ext.commentCount, 3);
   assert.deepEqual(ext.reviewers, [{ externalId: 'rev1' }]);
-  assert.deepEqual(obj.associations, [
-    { associationType: 'issueIdOrKeys', values: ['PROJ-1', 'PROJ-2'] },
-  ]);
+  assert.deepEqual(obj.associations, {
+    lastUpdatedAt: prFixture().updated_at,
+    set: [{ associationType: 'issueIdOrKeys', values: ['PROJ-1', 'PROJ-2'] }],
+  });
 });
 
 test('pr status mapping covers draft, merged and declined', () => {

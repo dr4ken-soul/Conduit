@@ -3,6 +3,7 @@
 // repositories/pull requests into Teamwork Graph.
 // The connector never uses a GitHub token. Ingested records are
 // workspace-visible by design (see the permissions declaration).
+import { fetch as forgeFetch } from '@forge/api';
 import { graph, types } from '@forge/teamwork-graph';
 import { createGithubClient, parseRepositorySlug } from '../services/github.js';
 import { SourceError, ERROR_CODES } from '../contracts/validate.js';
@@ -17,7 +18,10 @@ import {
   OBJECT_TYPE_PULL_REQUEST,
 } from './mapping.js';
 
-const github = createGithubClient();
+// Forge blocks raw network access from app code: external requests must
+// go through the `fetch` export from '@forge/api' so the declared
+// egress allowlist (api.github.com) is honoured.
+const github = createGithubClient((url, init) => forgeFetch(url, init));
 const SYNC_INTERVAL = { value: 30, timeUnit: 'minutes' };
 const FULL_SYNC_TASK_TYPE =
   types?.FORGE_TASK_TYPES?.ENTITY_INGESTION_FULL ?? 'entity_ingestion_full';
@@ -153,7 +157,11 @@ export async function taskRunner(payload) {
   let detail = null;
   try {
     const reg = await registry.readRegistry();
-    const slugRaw = payload?.connectorFormFields?.repository ?? reg?.[connectionId]?.repository;
+    const fields = payload?.connectorFormFields ?? {};
+    const slugRaw =
+      fields.repository ??
+      fields['repository-section']?.repository ??
+      reg?.[connectionId]?.repository;
     const parsed = parseRepositorySlug(slugRaw);
     if (!parsed || !connectionId) {
       throw new SourceError(ERROR_CODES.SOURCE_UNAVAILABLE, {
