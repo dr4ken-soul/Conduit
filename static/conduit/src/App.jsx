@@ -57,8 +57,7 @@ function issueFromContext(ctx) {
 export default function App() {
   const preview = isPreviewMode();
   const [tab, setTab] = useState('graph');
-  const [status, setStatus] = useState('loading');
-  const [debugError, setDebugError] = useState(null); // loading | ready | permission | error
+  const [status, setStatus] = useState('loading'); // loading | ready | permission | error
   const [refreshing, setRefreshing] = useState(false);
   const [result, setResult] = useState(null);
   const [issueInfo, setIssueInfo] = useState({ key: null, title: null });
@@ -110,14 +109,7 @@ export default function App() {
       });
     } catch (err) {
       if (gen !== generationRef.current) return;
-      // TEMP diagnostic: surfacing the raw error so we can see the exact failure on-site
-      const detail = {
-        message: err?.message ?? String(err),
-        name: err?.name ?? null,
-        stack: typeof err?.stack === 'string' ? err.stack.slice(0, 600) : null,
-      };
-      setDebugError(JSON.stringify(detail, null, 2));
-      console.error('conduit load failure', err);
+      console.error('conduit load failure', err?.message ?? 'unknown');
       setStatus('error');
     } finally {
       if (gen === generationRef.current) setRefreshing(false);
@@ -281,9 +273,6 @@ export default function App() {
       {status === 'error' ? (
         <div className="conduit-state">
           <span className="conduit-state-title">Conduit could not load lineage. Try again.</span>
-          {debugError ? (
-            <pre className="conduit-debug" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 11, maxWidth: 560, textAlign: 'left' }}>{debugError}</pre>
-          ) : null}
           <button type="button" className="conduit-button" onClick={load}>
             Retry
           </button>
