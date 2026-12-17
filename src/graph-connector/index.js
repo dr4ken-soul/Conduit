@@ -22,24 +22,38 @@ const SYNC_INTERVAL = { value: 30, timeUnit: 'minutes' };
 const FULL_SYNC_TASK_TYPE =
   types?.FORGE_TASK_TYPES?.ENTITY_INGESTION_FULL ?? 'entity_ingestion_full';
 
+// Forge passes connector handler arguments directly as the first
+// argument. Some platform versions additionally wrap them in `body`,
+// so accept both shapes.
 function unwrap(payload) {
-  return payload?.body && typeof payload.body === 'object' ? payload.body : (payload ?? {});
+  if (payload?.body && typeof payload.body === 'object') return payload.body;
+  return payload ?? {};
 }
 
 export async function validateConnection(payload) {
   const ev = unwrap(payload);
   const parsed = parseRepositorySlug(ev?.configProperties?.repository);
   if (!parsed) {
-    throw new Error('Enter the repository as owner/name, for example octocat/hello-world.');
+    // Never throw: the platform expects a rejection object.
+    return {
+      success: false,
+      reasonCode: types.CONNECTION_VALIDATION_REASON_CODES.INVALID_CONFIGURATION,
+      message: 'Enter the repository as owner/name, for example octocat/hello-world.',
+    };
   }
   try {
     await github.getRepo(parsed.slug);
   } catch (err) {
-    throw new Error(
-      err instanceof SourceError ? err.message : 'Could not verify the repository. Try again later.',
-    );
+    return {
+      success: false,
+      reasonCode: types.CONNECTION_VALIDATION_REASON_CODES.INVALID_CREDENTIALS,
+      message:
+        err instanceof SourceError
+          ? err.message
+          : 'Could not verify the repository. Try again later.',
+    };
   }
-  return { success: true };
+  return { success: true, message: 'Repository verified.' };
 }
 
 export async function onConnectionChange(payload) {
@@ -48,9 +62,9 @@ export async function onConnectionChange(payload) {
   try {
     if (action === 'DELETED') {
       if (connectionId) await registry.removeConnection(connectionId);
-      return { success: true };
+      return { statusCode: 200 };
     }
-    if (action !== 'CREATED' && action !== 'UPDATED') return { success: true };
+    if (action !== 'CREATED' && action !== 'UPDATED') return { statusCode: 200 };
 
     const parsed = parseRepositorySlug(ev?.configProperties?.repository);
     if (!parsed || !connectionId) {
@@ -58,13 +72,17 @@ export async function onConnectionChange(payload) {
         'conduit connector: invalid connection configuration',
         sanitizeForLog({ action, connectionId }),
       );
-      return { success: false };
+      return { statusCode: 500 };
     }
     await github.getRepo(parsed.slug);
     await registry.upsertConnection(connectionId, {
       repository: parsed.slug,
       updatedAt: new Date().toISOString(),
     });
+    console.log(
+      'conduit connector: connection registered',
+      sanitizeForLog({ connectionId, repository: parsed.slug }),
+    );
 
     let taskId = await registry.getRootTaskId(connectionId);
     if (!taskId) {
@@ -79,20 +97,24 @@ export async function onConnectionChange(payload) {
       scheduleInterval: SYNC_INTERVAL,
       task: { taskType: FULL_SYNC_TASK_TYPE, taskId },
     });
-    if (res?.status !== 'ACCEPTED') {
+    console.log(
+      'conduit connector: recurring sync scheduled',
+      sanitizeForLog({ connectionId, status: res?.status }),
+    );
+    if (!res || (res.status !== 'ACCEPTED' && res.status !== 'SUCCESS')) {
       console.error(
         'conduit connector: recurring sync was not accepted',
-        sanitizeForLog({ connectionId, status: res?.status }),
+        sanitizeForLog({ connectionId, status: res?.status ?? 'UNKNOWN' }),
       );
-      return { success: false };
+      return { statusCode: 500 };
     }
-    return { success: true };
+    return { statusCode: 200 };
   } catch (err) {
     console.error(
       'conduit connector: connection change failed',
       sanitizeForLog({ action, connectionId, code: err?.code ?? 'UPSTREAM_ERROR' }),
     );
-    return { success: false };
+    return { statusCode: 500 };
   }
 }
 
