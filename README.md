@@ -81,3 +81,9 @@ See [docs/connector.md](docs/connector.md). Summary: an admin enters one public 
 ## Specifications
 
 Behavior is governed by the approved specs in this repo: `APPROVED_DECISIONS.md` (_locked decisions), `APP_BLUEPRINT.md` (architecture and contracts), `FRONTEND_SPEC.md` (panel UI), plus `CLAUDE.md`, `BUILD_GUIDE.md`, `HERMES_AWS_FORGE_SETUP.md` and `RESEARCH_AND_CONSTRAINTS.md`.
+
+## Demo linkage
+
+This pull request references `CLSD-1` so Conduit can demonstrate linking a
+GitHub pull request to a Jira issue by textual key mention. The association
+is a textual link, not proof of causality or approval.
