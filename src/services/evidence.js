@@ -30,9 +30,9 @@ function compact(obj) {
   return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined && v !== null));
 }
 
-export function jiraIssueToItem(issue) {
+export function jiraIssueToItem(issue, { baseOverride } = {}) {
   const fields = issue?.fields ?? {};
-  const base = siteBaseFromSelf(issue?.self);
+  const base = baseOverride ?? siteBaseFromSelf(issue?.self);
   const excerpt = capText(adfToText(fields.description));
   return compact({
     id: `jira:${issue.key}`,

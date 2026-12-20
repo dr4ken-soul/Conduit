@@ -23,6 +23,18 @@ export function createJiraClient(requestJira, buildRoute = stringRouteBuilder) {
       return res.json();
     },
 
+    // The site's browsable base URL. Needed when issue.self points at the
+    // Forge product gateway (api.atlassian.com/ex/jira/{cloudId}/...) instead
+    // of the tenant host, so browse links never use the API origin.
+    async getServerInfo() {
+      const res = await requestJira(buildRoute(['/rest/api/3/serverInfo']), {
+        headers: { Accept: 'application/json' },
+      });
+      await ensureOk(res, 'jira');
+      const data = await res.json();
+      return typeof data?.baseUrl === 'string' ? data.baseUrl : null;
+    },
+
     async searchIssues(jql, { maxResults = 50, nextPageToken } = {}) {
       const body = { jql, maxResults, fields: SEARCH_FIELDS };
       if (nextPageToken) body.nextPageToken = nextPageToken;
@@ -61,10 +73,23 @@ export function collectAdfLinks(node, out = []) {
   return out;
 }
 
+// The Forge product gateway (api.atlassian.com) is where requestJira calls
+// land, but it is not a browsable site: /browse/{key} there is a dead link.
+// Callers must fall back to serverInfo.baseUrl for that case.
+export function isGatewayOrigin(origin) {
+  if (typeof origin !== 'string') return false;
+  try {
+    return new URL(origin).hostname === 'api.atlassian.com';
+  } catch {
+    return false;
+  }
+}
+
 export function siteBaseFromSelf(selfUrl) {
   if (typeof selfUrl !== 'string') return null;
   try {
-    return new URL(selfUrl).origin;
+    const origin = new URL(selfUrl).origin;
+    return isGatewayOrigin(origin) ? null : origin;
   } catch {
     return null;
   }

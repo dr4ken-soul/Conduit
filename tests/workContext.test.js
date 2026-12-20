@@ -250,3 +250,61 @@ test('decision history reports an explicit gap when nothing is documented', asyn
     'No documented decision rationale was found in the accessible sources.',
   );
 });
+
+test('gateway-hosted self resolves browse URLs from serverInfo, fetched once', async () => {
+  const gatewaySelf = 'https://api.atlassian.com/ex/jira/cloud-123/rest/api/3/issue/10001';
+  let serverInfoCalls = 0;
+  const { deps } = makeDeps({
+    jira: {
+      getIssue: async (key) => {
+        if (key === 'PROJ-1') {
+          return {
+            ...rootIssueFixture(),
+            self: gatewaySelf,
+            fields: {
+              ...rootIssueFixture().fields,
+              issuelinks: [
+                {
+                  type: { name: 'Blocks', outward: 'blocks', inward: 'is blocked by' },
+                  outward: true,
+                  issue: { key: 'PROJ-2' },
+                },
+              ],
+            },
+          };
+        }
+        if (key === 'PROJ-2') return { ...linkedFixture(key), self: gatewaySelf };
+        throw new SourceError(ERROR_CODES.AUTH_REQUIRED, { source: 'jira' });
+      },
+      searchIssues: async () => ({ issues: [], isLast: true }),
+      getServerInfo: async () => {
+        serverInfoCalls += 1;
+        return 'https://one-atlas-ixua.atlassian.net';
+      },
+    },
+  });
+  const result = await getIssueLineage(deps, 'PROJ-1');
+  assert.equal(result.root.url, 'https://one-atlas-ixua.atlassian.net/browse/PROJ-1');
+  const linked = result.items.find((i) => i.id === 'jira:PROJ-2');
+  assert.equal(linked.url, 'https://one-atlas-ixua.atlassian.net/browse/PROJ-2');
+  assert.equal(serverInfoCalls, 1, 'serverInfo must be fetched at most once per invocation');
+  assert.ok(!result.root.url.includes('api.atlassian.com'));
+});
+
+test('serverInfo failure leaves url undefined rather than a gateway link', async () => {
+  const { deps } = makeDeps({
+    jira: {
+      getIssue: async () => ({
+        ...rootIssueFixture(),
+        self: 'https://api.atlassian.com/ex/jira/cloud-123/rest/api/3/issue/10001',
+      }),
+      searchIssues: async () => ({ issues: [], isLast: true }),
+      getServerInfo: async () => {
+        throw new SourceError(ERROR_CODES.RATE_LIMITED, { source: 'jira' });
+      },
+    },
+  });
+  const result = await getIssueLineage(deps, 'PROJ-1');
+  assert.equal(result.root.url, undefined);
+  assert.equal(result.permissionLimited, false);
+});

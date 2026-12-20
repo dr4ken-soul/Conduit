@@ -66,6 +66,38 @@ async function attempt(fn) {
   }
 }
 
+// Browsable site origin for the caller's tenant. issue.self can point at the
+// Forge product gateway (api.atlassian.com/ex/jira/{cloudId}/...), which is
+// not browsable, so fall back to serverInfo.baseUrl in that case.
+async function resolveSiteBase(deps, issue) {
+  const direct = siteBaseFromSelf(issue?.self);
+  if (direct) return direct;
+  if (typeof deps?.jira?.getServerInfo !== 'function') return null;
+  const r = await attempt(() => deps.jira.getServerInfo());
+  if (!r.ok || typeof r.value !== 'string') return null;
+  try {
+    return new URL(r.value).origin;
+  } catch {
+    return null;
+  }
+}
+
+// Per-invocation memo: serverInfo is fetched at most once, and only when a
+// gateway-hosted self URL is actually seen.
+function siteBaseMemo(deps) {
+  let cached = null;
+  let done = false;
+  return async (issue) => {
+    const direct = siteBaseFromSelf(issue?.self);
+    if (direct) return direct;
+    if (!done) {
+      cached = await resolveSiteBase(deps, issue);
+      done = true;
+    }
+    return cached;
+  };
+}
+
 // Discover Confluence evidence for an issue: pages linked from the
 // issue description plus a bounded text search for the issue key.
 // Restricted pages are skipped silently (never enumerated).
@@ -183,8 +215,9 @@ export async function getIssueLineage(deps, rawIssueKey) {
     throw rootRes.error;
   }
   const rootIssue = rootRes.value;
-  const rootItem = jiraIssueToItem(rootIssue);
-  const siteBase = siteBaseFromSelf(rootIssue.self);
+  const baseFor = siteBaseMemo(deps);
+  const siteBase = await baseFor(rootIssue);
+  const rootItem = jiraIssueToItem(rootIssue, { baseOverride: siteBase });
 
   const coverage = [coverageEntry('jira', 'ok')];
   const items = [];
@@ -193,7 +226,7 @@ export async function getIssueLineage(deps, rawIssueKey) {
   const linkedKeys = linkedKeysOf(rootIssue).slice(0, MAX_LINKED_FETCH);
   for (const key of linkedKeys) {
     const r = await attempt(() => deps.jira.getIssue(key, LINKED_FIELDS));
-    if (r.ok) items.push(jiraIssueToItem(r.value));
+    if (r.ok) items.push(jiraIssueToItem(r.value, { baseOverride: await baseFor(r.value) }));
   }
   const haveIds = new Set([rootItem.id, ...items.map((i) => i.id)]);
   relationships = relationships.filter((rel) => haveIds.has(rel.toId));
@@ -228,7 +261,7 @@ export async function searchWorkContext(deps, { query: rawQuery, issueKey: rawKe
   let rootItem = null;
   if (issueKey) {
     const r = await attempt(() => deps.jira.getIssue(issueKey));
-    if (r.ok) rootItem = jiraIssueToItem(r.value);
+    if (r.ok) rootItem = jiraIssueToItem(r.value, { baseOverride: await siteBaseMemo(deps)(r.value) });
   }
 
   const jqlBase = `summary ~ "${query}" OR description ~ "${query}"`;
@@ -237,7 +270,8 @@ export async function searchWorkContext(deps, { query: rawQuery, issueKey: rawKe
   const search = await attempt(() => deps.jira.searchIssues(jql, { maxResults: limit }));
   if (search.ok) {
     coverage.push(coverageEntry('jira', search.value.issues.length > 0 ? 'ok' : 'empty'));
-    for (const issue of search.value.issues) items.push(jiraIssueToItem(issue));
+    const baseFor = siteBaseMemo(deps);
+    for (const issue of search.value.issues) items.push(jiraIssueToItem(issue, { baseOverride: await baseFor(issue) }));
   } else {
     coverage.push(coverageEntry('jira', statusFromError(search.error)));
   }
@@ -303,8 +337,9 @@ export async function getDecisionHistory(deps, rawIssueKey, { queryTerms: rawTer
     throw rootRes.error;
   }
   const rootIssue = rootRes.value;
-  const rootItem = jiraIssueToItem(rootIssue);
-  const siteBase = siteBaseFromSelf(rootIssue.self);
+  const baseFor = siteBaseMemo(deps);
+  const siteBase = await baseFor(rootIssue);
+  const rootItem = jiraIssueToItem(rootIssue, { baseOverride: siteBase });
   const coverage = [coverageEntry('jira', 'ok')];
   const statements = [];
 
