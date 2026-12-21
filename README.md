@@ -93,3 +93,10 @@ Behavior is governed by the approved specs in this repo: `APPROVED_DECISIONS.md`
 This pull request references `CLSD-1` so Conduit can demonstrate linking a
 GitHub pull request to a Jira issue by textual key mention. The association
 is a textual link, not proof of causality or approval.
+- Developer Console app page: https://developer.atlassian.com/console/myapps/d005e8aa-51c5-469a-945a-3b5a772bb2e1
+- Distribution page: https://developer.atlassian.com/console/myapps/d005e8aa-51c5-469a-945a-3b5a772bb2e1/distribution To get the shareable link:
+1. Open the Distribution page while logged in as the app owner (it requires a browser login; the CLI cannot read or set it).
+2. Under **Distribution controls**, select **Edit**.
+3. Choose **Sharing** (anyone with the link) or **Sharing within organization** (only app-owner org members), fill in the app details and save.
+4. Select the Atlassian products to install onto (Jira and Confluence for Conduit; selecting both means the installing site must run both).
+5. Copy the generated installation link from the page.
