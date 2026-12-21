@@ -66,6 +66,29 @@ forge install --environment production --site <your-site>
 
 After deploy, enable the MCP endpoint for the site (admin: app settings -> external MCP access), then the panel's Connect tab shows the copyable endpoint URL.
 
+## Installation link (sharing the app)
+
+The Forge installation link is generated in the Developer Console, on the app's **Distribution** page:
+
+- Developer Console app page: https://developer.atlassian.com/console/myapps/d005e8aa-51c5-469a-945a-3b5a772bb2e1
+- Distribution page: https://developer.atlassian.com/console/myapps/d005e8aa-51c5-469a-945a-3b5a772bb2e1/distribution
+- Install entry point for this app id: https://developer.atlassian.com/console/install/d005e8aa-51c5-469a-945a-3b5a772bb2e1
+
+To get the shareable link:
+
+1. Open the Distribution page while logged in as the app owner (it requires a browser login; the CLI cannot read or set it).
+2. Under **Distribution controls**, select **Edit**.
+3. Choose **Sharing** (anyone with the link) or **Sharing within organization** (only app-owner org members), fill in the app details and save.
+4. Select the Atlassian products to install onto (Jira and Confluence for Conduit; selecting both means the installing site must run both).
+5. Copy the generated installation link from the page.
+
+Notes:
+
+- The installing user must be a site admin.
+- Apps with a Marketplace license in the manifest or a Marketplace listing submission cannot be shared via installation link. Conduit has no `licensing` entry and is not listed, so the link is available.
+- Setting the distribution status to **Sharing** does not publish the app; it only makes the installation link usable.
+- The app is installed on the development site `one-atlas-ixua.atlassian.net` in the `production` environment (installation id `79f4e4d3-b986-4448-91c3-dd9300c6ff69`).
+
 ## GitHub connector
 
 See [docs/connector.md](docs/connector.md). Summary: an admin enters one public `owner/name` repository; Conduit validates it anonymously, then every 30 minutes mirrors the repository and up to 200 most recent pull requests (all states) into Teamwork Graph, deleting graph objects that GitHub no longer returns. No GitHub token is ever requested or stored. **Those ingested records are visible to everyone in the Atlassian workspace** — only connect repositories you are authorized to share that widely.
