@@ -62,11 +62,17 @@ export default function App() {
   const [result, setResult] = useState(null);
   const [issueInfo, setIssueInfo] = useState({ key: null, title: null });
   const [selectedId, setSelectedId] = useState(null);
+  const [selectionLost, setSelectionLost] = useState(false);
   const [mcpInfo, setMcpInfo] = useState({ status: 'loading', mcpUrl: null });
 
   const generationRef = useRef(0);
   const resultRef = useRef(null);
+  const selectedIdRef = useRef(null);
   const tabRefs = useRef({});
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
 
   const load = useCallback(async () => {
     const gen = generationRef.current + 1;
@@ -107,6 +113,8 @@ export default function App() {
         if (current && data.items.some((i) => i.id === current)) return current;
         return data.root?.id ?? data.items[0]?.id ?? null;
       });
+      const priorSelection = selectedIdRef.current;
+      setSelectionLost(Boolean(priorSelection && !data.items.some((i) => i.id === priorSelection)));
     } catch (err) {
       if (gen !== generationRef.current) return;
       console.error('conduit load failure', err?.message ?? 'unknown');
@@ -287,6 +295,12 @@ export default function App() {
           {notices.length > 0 ? (
             <div className="conduit-notice" role="status">
               Some sources need attention: {notices.join(' ')}
+            </div>
+          ) : null}
+
+          {selectionLost ? (
+            <div className="conduit-notice" role="status">
+              Selection is no longer available. Showing the current issue.
             </div>
           ) : null}
 
