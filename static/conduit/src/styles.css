@@ -63,13 +63,6 @@
   object-fit: contain;
 }
 
-.conduit-brand-name {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--conduit-graphite);
-  letter-spacing: 0.01em;
-}
-
 .conduit-issue-label {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
@@ -77,11 +70,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-@container (max-width: 480px) {
-    display: none;
-  }
 }
 
 /* ---------- tabs ---------- */

@@ -207,10 +207,12 @@ export default function App() {
       <header className="conduit-header">
         <div className="conduit-brand">
           <img
+            className="conduit-brand-symbol"
             src="icons/conduit-symbol-tile.png"
             alt="Conduit"
           />
         </div>
+        {issueInfo.key ? (
           <span className="conduit-issue-label" aria-label={issueAriaLabel}>
             {issueInfo.key}
           </span>
