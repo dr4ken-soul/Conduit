@@ -30,8 +30,6 @@
 .conduit-shell *,
 .conduit-shell *::before,
 .conduit-shell *::after {
-  box-sizing: border-box;
-}
 
 .conduit-shell :focus-visible {
   outline: 2px solid var(--conduit-border-focused);
@@ -55,7 +53,6 @@
   min-width: 0;
 }
 
-.conduit-brand-symbol {
   width: 36px;
   height: 36px;
   flex: none;
@@ -83,7 +80,6 @@
 }
 
 @container (max-width: 480px) {
-  .conduit-brand-name {
     display: none;
   }
 }
